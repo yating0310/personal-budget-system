@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>個人記帳與預算管理</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <h1>個人記帳與預算管理</h1>
+
+    <h2>新增收支</h2>
+
+    <label>類型：</label>
+    <select id="type">
+        <option value="expense">支出</option>
+        <option value="income">收入</option>
+    </select>
+
+    <br><br>
+
+    <label>類別：</label>
+    <input type="text" id="category" placeholder="例如：早餐">
+
+    <br><br>
+
+    <label>金額：</label>
+    <input type="number" id="amount" placeholder="輸入金額">
+
+    <br><br>
+
+    <button onclick="addRecord()">新增紀錄</button>
+
+    <button onclick="clearRecords()">清除紀錄</button>
+
+    <h2>預算設定</h2>
+
+    <label>本月預算：</label>
+    <input type="number" id="budget" placeholder="輸入預算">
+
+    <button onclick="setBudget()">設定預算</button>
+
+    <p id="budgetInfo">尚未設定預算</p>
+
+    <h2>收支紀錄</h2>
+
+    <ul id="recordList"></ul>
+
+    <script>
+
+        let totalExpense = 0;
+
+        let budget =
+            Number(localStorage.getItem("budget")) || 0;
+
+        function addRecord() {
+
+            let type =
+                document.getElementById("type").value;
+
+            let category =
+                document.getElementById("category").value;
+
+            let amount =
+                document.getElementById("amount").value;
+
+            if (category === "" || amount === "") {
+
+                alert("請輸入完整資料");
+                return;
+            }
+
+            let li =
+                document.createElement("li");
+
+            let typeText =
+                type === "income"
+                    ? "收入"
+                    : "支出";
+
+            if (type === "income") {
+
+    li.textContent =
+        "[收入] " +
+        category +
+        " + " +
+        amount +
+        "元";
+
+} else {
+
+    li.textContent =
+        "[支出] " +
+        category +
+        " - " +
+        amount +
+        "元";
+}
+
+            document
+                .getElementById("recordList")
+                .appendChild(li);
+
+            saveRecord(type, category, amount);
+
+            if (type === "expense") {
+                totalExpense += Number(amount);
+            }
+
+            updateBudgetInfo();
+
+            document.getElementById("category").value = "";
+            document.getElementById("amount").value = "";
+        }
+
+        function setBudget() {
+
+            budget = Number(
+                document.getElementById("budget").value
+            );
+
+            localStorage.setItem(
+                "budget",
+                budget
+            );
+
+            updateBudgetInfo();
+        }
+
+        function updateBudgetInfo() {
+
+            let remaining =
+                budget - totalExpense;
+
+            let warning = "";
+
+            if (remaining < 0) {
+
+                warning =
+                    "<br><span style='color:red'>⚠ 已超出預算！</span>";
+            }
+
+            document.getElementById("budgetInfo").innerHTML =
+                "預算：" + budget +
+                " 元 <br> 已支出：" + totalExpense +
+                " 元 <br> 剩餘：" + remaining +
+                " 元" + warning;
+        }
+
+        function saveRecord(type, category, amount) {
+
+            let records =
+                JSON.parse(
+                    localStorage.getItem("records")
+                ) || [];
+
+            records.push({
+                type: type,
+                category: category,
+                amount: amount
+            });
+
+            localStorage.setItem(
+                "records",
+                JSON.stringify(records)
+            );
+        }
+
+        function loadRecords() {
+
+            let records =
+                JSON.parse(
+                    localStorage.getItem("records")
+                ) || [];
+
+            records.forEach(function (record) {
+
+                let li =
+                    document.createElement("li");
+
+                if (record.type === "income") {
+
+    li.textContent =
+        "[收入] " +
+        record.category +
+        " + " +
+        record.amount +
+        "元";
+
+} else {
+
+    li.textContent =
+        "[支出] " +
+        record.category +
+        " - " +
+        record.amount +
+        "元";
+}
+
+                document
+                    .getElementById("recordList")
+                    .appendChild(li);
+
+                if (record.type === "expense") {
+
+                    totalExpense +=
+                        Number(record.amount);
+                }
+            });
+
+            updateBudgetInfo();
+        }
+
+        function clearRecords() {
+
+            localStorage.removeItem("records");
+
+            document.getElementById("recordList").innerHTML = "";
+
+            totalExpense = 0;
+
+            updateBudgetInfo();
+        }
+
+        loadRecords();
+
+    </script>
+
+</body>
+
+</html>
